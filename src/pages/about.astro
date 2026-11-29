@@ -1,7 +1,10 @@
 ---
 // 关于页
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { SITE_TITLE } from '../consts';
+import EnvelopeIcon from '../components/EnvelopeIcon.astro';
+import GithubIcon from '../components/GithubIcon.astro';
+import RssIcon from '../components/RssIcon.astro';
+import { SITE_GITHUB, SITE_TITLE } from '../consts';
 ---
 
 <BaseLayout title={`关于 - ${SITE_TITLE}`} description={`关于 ${SITE_TITLE} 与这里的主人`}>
@@ -21,6 +24,11 @@ import { SITE_TITLE } from '../consts';
 			视觉规范来自项目根目录的 <code>DESIGN.md</code>——一套「等宽字体 + 一抹红」的
 			极简设计系统。
 		</p>
-		<p>如果想交流，欢迎订阅 <a class="icon" href="/rss.xml">RSS</a>，或者给我写信。</p>
+		<p>如果想交流，欢迎通过下面的方式联系我：</p>
+		<div class="contact-row">
+			<a class="icon" href="/rss.xml"><RssIcon /> RSS</a>
+			<a class="icon" href="mailto:3107131629@qq.com"><EnvelopeIcon /> 写信</a>
+			<a class="icon" href={SITE_GITHUB}><GithubIcon /> GitHub</a>
+		</div>
 	</div>
 </BaseLayout>

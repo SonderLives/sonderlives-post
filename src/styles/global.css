@@ -186,6 +186,21 @@ img {
 	margin-bottom: 0;
 }
 
+/* —— 关于页联系行：三个图标链接三等分横排 —— */
+.contact-row {
+	display: flex;
+	margin-top: 3rem;
+}
+
+.contact-row a {
+	flex: 1;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.45em;
+	font-size: 1.05rem;
+}
+
 /* 深红下划线链接（正文/关于页） */
 .about a:not(.icon) {
 	color: var(--color-link);
