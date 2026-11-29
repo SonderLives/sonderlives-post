@@ -3,26 +3,31 @@
  * 结构：1.令牌  2.基础  3.布局  4.导航  5.外壳组件  6.文章系统  7.目录TOC  8.Callout  9.响应式
  */
 
-/* ========== 1. 设计令牌 ========== */
+/* ========== 1. 设计令牌（浅色为基准，light-dark() 承载暗色变体） ========== */
 :root {
-	--color-background: #fcfcfc;
-	--color-surface: #ffffff;
-	--color-text: #22272a;
-	--color-heading: #000000;
-	--color-content-text: #333333;
-	--color-text-secondary: #555555;
-	--color-meta: #666666;
-	--color-quote: #888888;
-	--color-border: #666666;
-	--color-border-soft: #e8e8e8;
-	--color-accent: #ff1919; /* 信号红：只做悬停点缀 */
-	--color-link: #b60101; /* 深红：正文链接 */
-	--color-code-bg: #efede5;
-	--color-code-text: #2d2d2d;
-	--color-code-lang: #9c9081;
-	--color-inline-code-bg: #f5f5f5;
-	--color-warm-1: #efede5;
-	--color-warm-2: #dddbd2;
+	color-scheme: light dark;
+
+	--color-background: light-dark(#fcfcfc, #17191d);
+	--color-surface: light-dark(#ffffff, #1d2024);
+	--color-text: light-dark(#22272a, #d2d6db);
+	--color-heading: light-dark(#000000, #f5f6f8);
+	--color-content-text: light-dark(#333333, #b9bfc7);
+	--color-text-secondary: light-dark(#555555, #9aa1a9);
+	--color-meta: light-dark(#666666, #8f969e);
+	--color-border: light-dark(#666666, #565c63);
+	--color-border-soft: light-dark(#e8e8e8, #33373d);
+	--color-accent: light-dark(#ff1919, #ff1919); /* 信号红：只做悬停点缀，双色共用 */
+	--color-link: light-dark(#b60101, #ff6b6b); /* 深红：正文链接，暗色下提亮保对比度 */
+	--color-code-bg: light-dark(#efede5, #26241f);
+	--color-code-text: light-dark(#2d2d2d, #d9d4c9);
+	--color-code-lang: light-dark(#9c9081, #a39b8d);
+	--color-inline-code-bg: light-dark(#f5f5f5, #24272c);
+	--color-callout-bg: light-dark(#fafaf9, #1e2126);
+	--color-warm-1: light-dark(#efede5, #26241f);
+	--color-warm-2: light-dark(#dddbd2, #34302a);
+	--color-chip: light-dark(#f0f0f0, #26292e);
+	--color-chip-text: light-dark(#333333, #c9ced4);
+	--color-chip-hover: light-dark(#e4e4e4, #33373d);
 
 	--font-family-body:
 		'IBM Plex Mono', Consolas, 'Liberation Mono', Menlo, Monaco, 'Source Han Sans CN',
@@ -32,6 +37,15 @@
 	--font-size: 14px; /* 外壳字号 */
 	--line-height: 1.65;
 	--page-width: 45rem; /* 720px 单栏 */
+}
+
+/* 手动切换：覆盖系统偏好（html[data-theme] 由 BaseLayout 内联脚本写入） */
+:root[data-theme='light'] {
+	color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+	color-scheme: dark;
 }
 
 /* ========== 2. 基础 ========== */
@@ -126,6 +140,23 @@ img {
 	text-decoration: underline;
 }
 
+/* 主题切换按钮（桌面导航 + 手机菜单条共用） */
+.theme-toggle {
+	background: none;
+	border: none;
+	padding: 0;
+	font: inherit;
+	font-size: 13px;
+	color: var(--color-meta);
+	cursor: pointer;
+	transition: color 0.2s;
+}
+
+.site-nav .theme-toggle:hover {
+	color: var(--color-heading);
+	text-decoration: underline;
+}
+
 /* 移动端：底部固定导航条（<500px） */
 .mobile-nav {
 	display: none;
@@ -149,6 +180,8 @@ img {
 }
 
 .mobile-nav-links {
+	/* 展开时独占一整行（换行 flex 项），不与按钮同排 */
+	flex: 1 0 100%;
 	margin: 0 -1rem;
 	padding: 10px 0 12px;
 	background: var(--color-warm-2);
@@ -315,9 +348,9 @@ a.icon:hover {
 .tag-chip {
 	display: inline-block;
 	padding: 0.3rem 0.85rem;
-	background: #f0f0f0;
+	background: var(--color-chip);
 	border-radius: 9999px;
-	color: #333;
+	color: var(--color-chip-text);
 	font-size: 0.75rem;
 	line-height: 1.4;
 	text-decoration: none;
@@ -325,13 +358,13 @@ a.icon:hover {
 }
 
 .tag-chip:hover {
-	background: #e4e4e4;
-	color: #000;
+	background: var(--color-chip-hover);
+	color: var(--color-heading);
 }
 
 .tag-count {
 	margin-left: 0.25rem;
-	color: #999;
+	color: var(--color-meta);
 	font-size: 0.9em;
 }
 
@@ -502,7 +535,7 @@ article header {
 .prose blockquote {
 	margin: 2rem 0;
 	padding: 0.2em 0 0.2em 1.3em;
-	border-left: 2px solid #000;
+	border-left: 2px solid var(--color-heading);
 	color: var(--color-text-secondary);
 	font-style: normal;
 }
@@ -536,7 +569,7 @@ article header {
 	border: 1px solid var(--color-border-soft);
 	border-radius: 4px;
 	font-size: 0.9em;
-	color: #333;
+	color: var(--color-content-text);
 	font-family: var(--font-family-body);
 }
 
@@ -609,11 +642,11 @@ article header {
 
 .prose th {
 	padding: 1rem 1.25rem;
-	border-bottom: 1px solid #1a1a1a;
+	border-bottom: 1px solid var(--color-heading);
 	text-align: left;
 	font-weight: 700;
 	font-size: 1em;
-	color: #0a0a0a;
+	color: var(--color-heading);
 	white-space: nowrap;
 }
 
@@ -697,13 +730,13 @@ article header {
 	transition: top 0.15s ease, height 0.15s ease;
 }
 
-/* ========== 8. Callout 提示块（5 变体） ========== */
+/* ========== 8. Callout 提示块（5 变体，浅暗双色） ========== */
 .callout {
 	margin: 1.8rem 0 2.2rem;
 	padding: 1rem 1.4rem 1.1rem;
-	background: #fafaf9;
-	border: 1px solid #e7e5e4;
-	border-left: 3px solid #999;
+	background: var(--color-callout-bg);
+	border: 1px solid light-dark(#e7e5e4, #33373d);
+	border-left: 3px solid light-dark(#999999, #6b7178);
 	border-radius: 6px;
 	font-size: 0.95em;
 	line-height: 1.7;
@@ -716,7 +749,7 @@ article header {
 	margin: 0 0 0.5rem;
 	font-weight: 600;
 	font-size: 0.95em;
-	color: #222;
+	color: light-dark(#222222, #d0d4d9);
 	letter-spacing: 0.01em;
 }
 
@@ -726,7 +759,7 @@ article header {
 }
 
 .callout-body {
-	color: #444;
+	color: light-dark(#444444, #a8adb4);
 }
 
 .callout-body p {
@@ -748,48 +781,48 @@ article header {
 }
 
 .callout-body a:hover {
-	color: #000;
+	color: var(--color-heading);
 	text-decoration: none;
 }
 
 .callout-cta {
 	border-left-color: var(--color-link);
-	background: #fdf8f3;
-	border-color: #f3e6dc;
+	background: light-dark(#fdf8f3, #2a1d18);
+	border-color: light-dark(#f3e6dc, #3a2c25);
 }
 
 .callout-cta .callout-title {
-	color: #7a0000;
+	color: light-dark(#7a0000, #ff8a80);
 }
 
 .callout-info {
 	border-left-color: #3b82f6;
-	background: #f5faff;
-	border-color: #dceaf9;
+	background: light-dark(#f5faff, #16202b);
+	border-color: light-dark(#dceaf9, #24344a);
 }
 
 .callout-info .callout-title {
-	color: #1e3a8a;
+	color: light-dark(#1e3a8a, #7ab3ff);
 }
 
 .callout-warn {
 	border-left-color: #f59e0b;
-	background: #fffbeb;
-	border-color: #fde68a;
+	background: light-dark(#fffbeb, #2b2415);
+	border-color: light-dark(#fde68a, #4a3f1e);
 }
 
 .callout-warn .callout-title {
-	color: #78350f;
+	color: light-dark(#78350f, #fbbf24);
 }
 
 .callout-note {
 	border-left-color: #8b5cf6;
-	background: #faf7ff;
-	border-color: #e9dcff;
+	background: light-dark(#faf7ff, #231d2e);
+	border-color: light-dark(#e9dcff, #3a2f52);
 }
 
 .callout-note .callout-title {
-	color: #4c1d95;
+	color: light-dark(#4c1d95, #c4a7f7);
 }
 
 /* ========== 9. 响应式 ========== */
@@ -825,7 +858,11 @@ article header {
 	}
 
 	.mobile-nav {
-		display: block;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: center;
+		gap: 0 28px;
 		position: fixed;
 		bottom: 0;
 		left: 0;
