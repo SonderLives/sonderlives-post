@@ -1,63 +1,34 @@
-# Astro Starter Kit: Blog
+<div align="center">
+  <img src="docs/assets/banner.svg" alt="Sonderlives — 记录设计、技术与生活的思考" width="880">
+</div>
 
-```sh
-npm create astro@latest -- --template blog
-```
+> *sonder*, n.
+> 走在街上,忽然意识到:每一个与你擦肩而过的陌生人,都过着和你一样鲜活而复杂的人生。
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
+你好,这里是 **Sonderlives**,我的个人博客——互联网上一个安静的小角落。
 
-Features:
+我在这里记录设计、技术与生活里捡到的零碎想法。不追热点,也不赶进度:一个念头先放七天,回头看还觉得值得,才会写下来。
 
-- ✅ Minimal styling (make it your own!)
-- ✅ 100/100 Lighthouse performance
-- ✅ SEO-friendly with canonical URLs and Open Graph data
-- ✅ Sitemap support
-- ✅ RSS Feed support
-- ✅ Markdown & MDX support
+## ✦ 这里写些什么
 
-## 🚀 Project Structure
+- ✎ `设计` —— 版式、字体、颜色,和一些"它为什么好看"的较真
+- ⌘ `技术` —— 折腾博客与工具时留下的笔记
+- ☕ `生活` —— 日常里值得慢下来的部分
 
-Inside of your Astro project, you'll see the following folders and files:
+## ✦ 去哪里读
 
-```text
-├── public/
-├── src/
-│   ├── assets/
-│   ├── components/
-│   ├── content/
-│   ├── layouts/
-│   └── pages/
-├── astro.config.mjs
-├── README.md
-├── package.json
-└── tsconfig.json
-```
+- 🏠 网站:[sonderlives.why.vin](https://sonderlives.why.vin)
+- 🗂 全部文章:[/archives](https://sonderlives.why.vin/archives)
+- 📮 订阅:[/rss.xml](https://sonderlives.why.vin/rss.xml)
 
-Astro looks for `.astro` or `.md` files in the `src/pages/` directory. Each page is exposed as a route based on its file name.
+<div align="center">
+  <img src="docs/assets/divider.svg" alt="" width="560">
+</div>
 
-There's nothing special about `src/components/`, but that's where we like to put any Astro/React/Vue/Svelte/Preact components.
+<div align="center">
+  <em>慢慢写,慢慢活。</em>
+</div>
 
-The `src/content/` directory contains "collections" of related Markdown and MDX documents. Use `getCollection()` to retrieve posts from `src/content/blog/`, and type-check your frontmatter using an optional schema. See [Astro's Content Collections docs](https://docs.astro.build/en/guides/content-collections/) to learn more.
+---
 
-Any static assets, like images, can be placed in the `public/` directory.
-
-## 🧞 Commands
-
-All commands are run from the root of the project, from a terminal:
-
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `npm install`             | Installs dependencies                            |
-| `npm run dev`             | Starts local dev server at `localhost:4321`      |
-| `npm run build`           | Build your production site to `./dist/`          |
-| `npm run preview`         | Preview your build locally, before deploying     |
-| `npm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `npm run astro -- --help` | Get help using the Astro CLI                     |
-
-## 👀 Want to learn more?
-
-Check out [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
-
-## Credit
-
-This theme is based off of the lovely [Bear Blog](https://github.com/HermanMartinus/bearblog/).
+<p align="center"><sub>底层由 <a href="https://astro.build">Astro</a> 驱动,排版气质来自 <a href="https://thefivekey.com">thefivekey.com</a>。</sub></p>

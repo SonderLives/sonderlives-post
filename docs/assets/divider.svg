@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="24" viewBox="0 0 640 24">
+  <line x1="40" y1="13" x2="300" y2="13" stroke="#e8e8e8" stroke-width="1"/>
+  <line x1="340" y1="13" x2="600" y2="13" stroke="#e8e8e8" stroke-width="1"/>
+  <text x="320" y="18" text-anchor="middle" font-size="13" fill="#ff1919">✦</text>
+</svg>
