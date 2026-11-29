@@ -125,10 +125,12 @@ img {
 	right: 24px;
 	z-index: 100;
 	display: flex;
+	align-items: center;
 	gap: 20px;
 }
 
 .site-nav a {
+	position: relative;
 	font-size: 13px;
 	color: var(--color-meta);
 	text-decoration: none;
@@ -137,24 +139,143 @@ img {
 
 .site-nav a:hover {
 	color: var(--color-heading);
-	text-decoration: underline;
 }
 
-/* 主题切换按钮（桌面导航 + 手机菜单条共用） */
+/* 选中项底部的信号红横线：scale 横向展开，悬停只变深不加线 */
+.site-nav a::after {
+	content: '';
+	position: absolute;
+	inset-inline: 0;
+	bottom: -6px;
+	height: 2px;
+	background: var(--color-accent);
+	scale: 0 1;
+	transform-origin: left center;
+	transition: scale 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.site-nav a[aria-current='page']::after {
+	scale: 1 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.site-nav a[aria-current='page']::after {
+		animation: nav-bar-in 0.35s 0.15s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+	}
+}
+
+@keyframes nav-bar-in {
+	from {
+		scale: 0 1;
+	}
+}
+
+/* —— 日夜切换图标按钮（桌面导航 + 手机菜单条共用）——
+   一枚字形两种状态：日间是小圆盘 + 光芒（太阳）；
+   夜间盘长满、遮罩圆啃出新月，光芒旋出淡出（月亮）。 */
 .theme-toggle {
+	display: inline-grid;
+	place-items: center;
+	inline-size: 32px;
+	block-size: 32px;
 	background: none;
 	border: none;
 	padding: 0;
-	font: inherit;
-	font-size: 13px;
 	color: var(--color-meta);
 	cursor: pointer;
 	transition: color 0.2s;
 }
 
-.site-nav .theme-toggle:hover {
+.theme-toggle:hover {
 	color: var(--color-heading);
-	text-decoration: underline;
+}
+
+.theme-toggle-icon {
+	display: block;
+	inline-size: 20px;
+	block-size: 20px;
+	overflow: visible;
+}
+
+.theme-toggle-body,
+.theme-toggle-shade,
+.theme-toggle-rays {
+	transform-box: view-box;
+	transform-origin: 50% 50%;
+	transition:
+		transform 520ms cubic-bezier(0.34, 1.36, 0.64, 1),
+		opacity 300ms ease-out;
+}
+
+.theme-toggle-body {
+	transform: scale(0.52);
+}
+
+.theme-toggle-shade {
+	transform: translate(9px, -9px);
+}
+
+:root[data-theme='dark'] .theme-toggle-body {
+	transform: scale(1);
+}
+
+:root[data-theme='dark'] .theme-toggle-shade {
+	transform: translate(0, 0);
+}
+
+:root[data-theme='dark'] .theme-toggle-rays {
+	transform: rotate(-60deg) scale(0.4);
+	opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.theme-toggle-body,
+	.theme-toggle-shade,
+	.theme-toggle-rays {
+		transition-duration: 200ms;
+		transition-timing-function: ease-out;
+	}
+}
+
+/* —— 主题切换的页面级过渡 ——
+   现代浏览器：整页一张快照，新配色从按钮中心圆形揭示（clip-path 由脚本驱动） */
+.is-theme-revealing::view-transition-old(root),
+.is-theme-revealing::view-transition-new(root) {
+	animation: none;
+	mix-blend-mode: normal;
+}
+
+/* 回退：整页颜色一起淡入新配色（脚本加类，450ms 后移除） */
+:root.is-theme-fading,
+:root.is-theme-fading *,
+:root.is-theme-fading *::before,
+:root.is-theme-fading *::after {
+	transition-property: color, background-color, border-color, outline-color, fill, stroke, box-shadow,
+		text-decoration-color !important;
+	transition-duration: 450ms !important;
+	transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1) !important;
+	transition-delay: 0s !important;
+}
+
+/* …但切换字形保持自己的弹性过渡，不被整页淡入覆盖 */
+:root.is-theme-fading .theme-toggle-icon :is(circle, g) {
+	transition-property: transform, opacity !important;
+	transition-duration: 520ms, 300ms !important;
+	transition-timing-function: cubic-bezier(0.34, 1.36, 0.64, 1), ease-out !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	:root.is-theme-fading,
+	:root.is-theme-fading *,
+	:root.is-theme-fading *::before,
+	:root.is-theme-fading *::after {
+		transition-duration: 250ms !important;
+	}
+
+	:root.is-theme-fading .theme-toggle-icon :is(circle, g) {
+		transition-duration: 200ms !important;
+		transition-timing-function: ease-out !important;
+	}
 }
 
 /* 移动端：底部固定导航条（<500px） */
@@ -196,8 +317,34 @@ img {
 }
 
 .mobile-nav-links a {
+	position: relative;
+	padding-bottom: 4px;
 	color: var(--color-heading);
 	text-decoration: none;
+}
+
+/* 展开菜单里当前页的信号红横线（与桌面导航同款） */
+.mobile-nav-links a::after {
+	content: '';
+	position: absolute;
+	inset-inline: 0;
+	bottom: 0;
+	height: 2px;
+	background: var(--color-accent);
+	scale: 0 1;
+	transform-origin: left center;
+	transition: scale 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mobile-nav-links a[aria-current='page']::after {
+	scale: 1 1;
+}
+
+/* 手机菜单条上的切换按钮：放大触达区，用标题墨色 */
+.mobile-nav .theme-toggle {
+	inline-size: 40px;
+	block-size: 40px;
+	color: var(--color-heading);
 }
 
 /* ========== 5. 外壳组件 ========== */

@@ -1,18 +1,21 @@
 ---
 // 移动端底部固定导航条（<500px 显示），米纸色底，符合 DESIGN.md §5.3
+import { NAV_LINKS, isCurrentPage } from '../lib/navigation';
+import ThemeToggle from './ThemeToggle.astro';
+
+const pathname = Astro.url.pathname;
 ---
 
 <div class="mobile-nav">
 	<button id="mobile-nav-toggle" class="mobile-nav-toggle" type="button" aria-expanded="false" aria-controls="mobile-nav-links">
 		☰ 菜单
 	</button>
-	<button class="mobile-nav-toggle" type="button" data-theme-toggle>夜间</button>
+	<ThemeToggle id="mobile" />
 	<div id="mobile-nav-links" class="mobile-nav-links" hidden>
 		<ul>
-			<li><a href="/">首页</a></li>
-			<li><a href="/archives/">文章</a></li>
-			<li><a href="/tags/">标签</a></li>
-			<li><a href="/about/">关于</a></li>
+			{NAV_LINKS.map((link) => (
+				<li><a href={link.href} aria-current={isCurrentPage(pathname, link) ? 'page' : undefined}>{link.label}</a></li>
+			))}
 			<li><a href="/rss.xml">RSS</a></li>
 		</ul>
 	</div>

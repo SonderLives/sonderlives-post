@@ -38,7 +38,20 @@ const { title, description } = Astro.props;
 		</div>
 		<MobileNav />
 		<script>
-			// 主题切换按钮：翻转 html[data-theme] 并持久化，同步所有按钮文案
+			// 主题切换：优先圆形揭示（View Transitions API，自按钮中心扩散），
+			// 否则整页颜色淡入；图标形变由 CSS 过渡完成。尊重减少动态偏好。
+			const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+			type ViewTransition = { ready: Promise<void>; finished: Promise<void> };
+			const startViewTransition = (
+				document as Document & { startViewTransition?: (update: () => void) => ViewTransition }
+			).startViewTransition?.bind(document);
+
+			const FADE_MS = 450;
+			const FADE_MS_REDUCED = 250;
+			const REVEAL_MS = 650;
+			let fadeTimer = 0;
+
 			const applyTheme = (theme: 'light' | 'dark') => {
 				document.documentElement.dataset.theme = theme;
 				try {
@@ -47,19 +60,64 @@ const { title, description } = Astro.props;
 					/* 忽略隐私模式下的存储失败 */
 				}
 				for (const btn of document.querySelectorAll('[data-theme-toggle]')) {
-					btn.textContent = theme === 'dark' ? '日间' : '夜间';
+					btn.setAttribute('aria-label', theme === 'dark' ? '切换到日间模式' : '切换到夜间模式');
 				}
+			};
+
+			// 回退动画：所有颜色一起滑向新配色（is-theme-fading 类开启短促颜色过渡）
+			const fade = (theme: 'light' | 'dark') => {
+				const root = document.documentElement;
+				window.clearTimeout(fadeTimer);
+				root.classList.add('is-theme-fading');
+				applyTheme(theme);
+				fadeTimer = window.setTimeout(
+					() => root.classList.remove('is-theme-fading'),
+					(reducedMotion.matches ? FADE_MS_REDUCED : FADE_MS) + 50,
+				);
+			};
+
+			// 主动画：整页作为单张快照，新配色快照以不断扩大的圆形盖在旧快照上
+			const reveal = (theme: 'light' | 'dark', button: Element) => {
+				const root = document.documentElement;
+				const box = button.getBoundingClientRect();
+				const x = box.left + box.width / 2;
+				const y = box.top + box.height / 2;
+				const radius = Math.hypot(
+					Math.max(x, window.innerWidth - x),
+					Math.max(y, window.innerHeight - y),
+				);
+				root.classList.add('is-theme-revealing');
+				const transition = startViewTransition?.(() => applyTheme(theme));
+				transition?.ready
+					.then(() => {
+						root.animate(
+							{
+								clipPath: [
+									`circle(0px at ${x}px ${y}px)`,
+									`circle(${radius}px at ${x}px ${y}px)`,
+								],
+							},
+							{
+								duration: REVEAL_MS,
+								easing: 'cubic-bezier(0.65, 0, 0.35, 1)',
+								pseudoElement: '::view-transition-new(root)',
+							},
+						);
+					})
+					.catch(() => {});
+				transition?.finished.finally(() => root.classList.remove('is-theme-revealing')).catch(() => {});
 			};
 
 			for (const btn of document.querySelectorAll('[data-theme-toggle]')) {
 				btn.addEventListener('click', () => {
-					applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+					const theme =
+						document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+					if (startViewTransition && !reducedMotion.matches) reveal(theme, btn);
+					else fade(theme);
 				});
 			}
 
-			applyTheme(
-				document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light',
-			);
+			applyTheme(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
 		</script>
 	</body>
 </html>
