@@ -1,8 +1,9 @@
 ---
-// 文章页布局（DESIGN.md §6.2）：BACK TO HOME + 标题 + meta/标签 + 正文 + 文末标签
+// 文章页布局（DESIGN.md §6.2）：BACK TO HOME + 标题 + meta/标签 + 正文 + 文末标签 + 点赞
 import BaseLayout from './BaseLayout.astro';
 import FormattedDate from '../components/FormattedDate.astro';
 import Toc from '../components/Toc.astro';
+import Like from '../components/interaction/Like.astro';
 import { SITE_AUTHOR, SITE_TITLE } from '../consts';
 import type { CollectionEntry } from 'astro:content';
 
@@ -66,5 +67,6 @@ const { title, description, pubDate, tags } = post.data;
 				</ul>
 			)
 		}
+		<Like slug={post.id} />
 	</article>
 </BaseLayout>
