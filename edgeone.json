@@ -1,3 +1,10 @@
 {
-	"devCommand": "node scripts/makers-dev-frontend.mjs"
+	"devCommand": "node scripts/makers-dev-frontend.mjs",
+	"redirects": [
+		{
+			"source": "$wwwhost",
+			"destination": "$host",
+			"statusCode": 301
+		}
+	]
 }
