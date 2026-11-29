@@ -22,6 +22,8 @@ export interface FunctionContext {
 	params: Record<string, string>;
 	/** Makers 环境变量（注意：KV 命名空间是全局变量，不在 env 上） */
 	env: Record<string, string | undefined>;
+	/** 平台注入的客户端 IP（本地调试可能缺失） */
+	clientIp?: string;
 }
 
 /**

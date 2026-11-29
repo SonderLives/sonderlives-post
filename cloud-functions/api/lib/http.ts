@@ -23,6 +23,11 @@ export function jsonResponse(
 /**
  * 统一错误结构：{ success: false, error: { code, message } }
  */
-export function errorResponse(code: string, message: string, status: number): Response {
-	return jsonResponse({ success: false, error: { code, message } }, { status });
+export function errorResponse(
+	code: string,
+	message: string,
+	status: number,
+	headers: Record<string, string> = {}
+): Response {
+	return jsonResponse({ success: false, error: { code, message } }, { status, headers });
 }

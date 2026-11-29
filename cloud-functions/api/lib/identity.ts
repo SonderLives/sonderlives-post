@@ -57,15 +57,19 @@ export async function signToken(visitorId: string, secret: string, now = Math.fl
 
 /**
  * 校验令牌：签名常量时间验证（crypto.subtle.verify）+ 过期检查。
- * 有效返回 visitor_id，无效/过期返回 null。
+ * 有效返回 visitor_id，无效/过期返回 null。now 参数供测试注入时钟。
  */
-export async function verifyToken(token: string | null | undefined, secret: string): Promise<string | null> {
+export async function verifyToken(
+	token: string | null | undefined,
+	secret: string,
+	now: number = Math.floor(Date.now() / 1000)
+): Promise<string | null> {
 	if (typeof token !== 'string') return null;
 	const parts = token.split('.');
 	if (parts.length !== 4 || parts[0] !== TOKEN_VERSION) return null;
 	const [, visitorId, exp, sig] = parts;
 	if (!/^[0-9a-f]{32}$/.test(visitorId) || !/^\d{1,14}$/.test(exp)) return null;
-	if (Number(exp) <= Math.floor(Date.now() / 1000)) return null;
+	if (Number(exp) <= now) return null;
 	const key = await importHmacKey(secret);
 	const ok = await crypto.subtle.verify(
 		'HMAC',
