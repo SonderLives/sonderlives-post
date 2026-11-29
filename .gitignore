@@ -25,3 +25,10 @@ pnpm-debug.log*
 
 #other
 .stitch
+
+# Tencent Cloud EdgeOne
+.env
+.edgeone/*
+.tef_dist/*
+  
+.cusor/*
