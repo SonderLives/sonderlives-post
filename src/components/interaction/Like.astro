@@ -1,7 +1,8 @@
 ---
-// 文末点赞按钮（DESIGN.md 变体 A「索引行」）：元信息灰 + 心形图标，零装饰；
-// 已点赞变深红实心心（--color-link），悬停信号红（--color-accent），仅 200ms ease。
-// 状态全部来自服务端确认结果：加载时查询、请求中锁定、失败恢复确认态并提示重试。
+// 文末点赞（DESIGN.md 变体「社交证明句」）：文案即状态——
+// 0 赞「还没有人点赞，做第一个吧」；N 赞「N 人觉得有帮助，点个赞」（数字加重）；
+// 已赞「你和 N-1 人觉得有帮助」（深红实心心）。上方 0.5px 虚线分割线。
+// 状态全部来自服务端确认结果；请求中锁定；失败文案融入按钮（信号红），点击即重试。
 import { fetchLike, toggleLike } from '../../lib/interaction/like-client';
 
 interface Props {
@@ -12,7 +13,7 @@ const { slug } = Astro.props;
 ---
 
 <div class="like" data-slug={slug}>
-	<button type="button" class="like-btn" aria-pressed="false" aria-label="点赞这篇文章" disabled>
+	<button type="button" class="like-btn" aria-pressed="false" disabled>
 		<span class="icon-svg like-heart" aria-hidden="true">
 			<svg class="heart-outline" viewBox="0 0 512 512" aria-hidden="true" focusable="false"><path
 					d="M225.8 468.2l-2.5-2.3L48.1 303.2C17.4 274.7 0 234.7 0 192.8l0-3.3c0-70.4 50-130.8 119.2-144C158.6 37.9 198.9 47 231 69.6c9 6.4 17.4 13.8 25 22.3c4.2-4.8 8.7-9.2 13.5-13.3c3.7-3.2 7.5-6.2 11.5-9c0 0 0 0 0 0C313.1 47 353.4 37.9 392.8 45.4C462 58.6 512 119.1 512 189.5l0 3.3c0 41.9-17.4 81.9-48.1 110.4L288.7 465.9l-2.5 2.3c-8.2 7.6-19 11.9-30.2 11.9s-22-4.2-30.2-11.9zM239.1 145c-.4-.3-.7-.7-1-1.1l-17.8-20-.1-.1s0 0 0 0c-23.1-25.9-58-37.7-92-31.2C81.6 101.5 48 142.1 48 189.5l0 3.3c0 28.5 11.9 55.8 32.8 75.2L256 430.7 431.2 268c20.9-19.4 32.8-46.7 32.8-75.2l0-3.3c0-47.3-33.6-88-80.1-96.9c-34-6.5-69 5.4-92 31.2c0 0 0 0-.1 .1s0 0-.1 .1l-17.8 20c-.3 .4-.7 .7-1 1.1c-4.5 4.5-10.6 7-16.9 7s-12.4-2.5-16.9-7z"
@@ -21,9 +22,8 @@ const { slug } = Astro.props;
 					d="M47.6 300.4L228.3 469.1c7.5 7 17.4 10.9 27.7 10.9s20.2-3.9 27.7-10.9L464.4 300.4c30.4-28.3 47.6-68 47.6-109.5v-5.8c0-69.9-50.5-129.5-119.4-141C347 36.5 300.6 51.4 268 84L256 96 244 84c-32.6-32.6-79-47.5-124.6-39.9C50.5 55.6 0 115.2 0 185.1v5.8c0 41.5 17.2 81.2 47.6 109.5z"
 				></path></svg>
 		</span>
-		<span class="like-count">–</span><span class="like-ellipsis">…</span>
+		<span class="like-label">觉得有帮助？点个赞</span>
 	</button>
-	<span class="like-error" role="status" hidden>失败·点击重试</span>
 </div>
 
 <script>
@@ -32,24 +32,51 @@ const { slug } = Astro.props;
 	function init(root: HTMLElement): void {
 		const slug = root.dataset.slug;
 		const btn = root.querySelector<HTMLButtonElement>('.like-btn');
-		const countEl = root.querySelector<HTMLElement>('.like-count');
-		const errEl = root.querySelector<HTMLElement>('.like-error');
-		if (!slug || !btn || !countEl || !errEl) return;
+		const labelEl = root.querySelector<HTMLElement>('.like-label');
+		if (!slug || !btn || !labelEl) return;
 
 		let busy = false;
+		/** 最近一次服务端确认状态（失败时据此还原，绝不臆造数字） */
+		let confirmed: { count: number | null; liked: boolean } = { count: null, liked: false };
 
-		const render = (count: number, liked: boolean): void => {
-			countEl.textContent = String(count);
+		function strong(text: string): HTMLElement {
+			const b = document.createElement('b');
+			b.textContent = text;
+			return b;
+		}
+
+		/** 组装社交证明文案；count=null 表示未知（初始查询失败），不承诺数字 */
+		function renderLabel(count: number | null, liked: boolean, errored = false): void {
 			btn.setAttribute('aria-pressed', String(liked));
 			btn.classList.toggle('is-liked', liked);
-		};
+			btn.classList.toggle('is-error', errored);
+			labelEl.textContent = '';
+			if (errored) {
+				labelEl.textContent = '失败了，点一下重试';
+				return;
+			}
+			if (liked) {
+				if (count !== null && count >= 2) {
+					labelEl.append('你和 ', strong(String(count - 1)), ' 人觉得有帮助');
+				} else {
+					labelEl.textContent = '你觉得有帮助';
+				}
+			} else if (count === null) {
+				labelEl.textContent = '觉得有帮助？点个赞';
+			} else if (count === 0) {
+				labelEl.textContent = '还没有人点赞，做第一个吧';
+			} else {
+				labelEl.append(strong(String(count)), ' 人觉得有帮助，点个赞');
+			}
+		}
 
 		// 页面加载即查询服务端状态（刷新后正确恢复，不用 localStorage）
 		fetchLike(slug)
-			.then((s) => render(s.count, s.liked))
-			.catch(() => {
-				/* 查询失败保留占位符，允许点击重试 */
+			.then((s) => {
+				confirmed = s;
+				renderLabel(s.count, s.liked);
 			})
+			.catch(() => renderLabel(null, false)) // 查询失败给通用文案，首次点击由响应纠正
 			.finally(() => {
 				btn.disabled = false;
 			});
@@ -58,21 +85,18 @@ const { slug } = Astro.props;
 			if (busy) return; // 请求锁：请求进行中忽略重复点击
 			busy = true;
 			btn.disabled = true;
-			errEl.hidden = true;
-			root.classList.add('is-pending');
-			// 记录最近一次服务端确认状态，失败时恢复
-			const confirmed = {
-				count: Number(countEl.textContent) || 0,
-				liked: btn.getAttribute('aria-pressed') === 'true',
-			};
+			btn.classList.add('is-pending');
+			labelEl.textContent = '…';
 			toggleLike(slug)
-				.then((s) => render(s.count, s.liked))
+				.then((s) => {
+					confirmed = s;
+					renderLabel(s.count, s.liked);
+				})
 				.catch(() => {
-					render(confirmed.count, confirmed.liked);
-					errEl.hidden = false;
+					renderLabel(confirmed.count, confirmed.liked, true); // 失败：恢复确认态 + 错误文案
 				})
 				.finally(() => {
-					root.classList.remove('is-pending');
+					btn.classList.remove('is-pending');
 					btn.disabled = false;
 					busy = false;
 				});
@@ -84,21 +108,25 @@ const { slug } = Astro.props;
 
 <style>
 	.like {
-		display: flex;
-		align-items: baseline;
-		gap: 0.8rem;
 		margin: 1.25rem 0 0;
+	}
+	/* 分割线：复用 DESIGN.md 0.5px 虚线技法（伪元素承载 opacity，不影响正文）*/
+	.like::before {
+		content: '';
+		display: block;
+		border-top: 0.5px dashed var(--color-content-text);
+		opacity: 0.5;
+		margin-bottom: 1.25rem;
 	}
 	.like-btn {
 		display: inline-flex;
 		align-items: center;
-		gap: 6px;
 		background: none;
 		border: none;
 		padding: 0;
 		font: inherit;
 		color: var(--color-meta);
-		font-size: 0.85rem;
+		font-size: 0.875rem;
 		cursor: pointer;
 		transition: color 200ms ease;
 	}
@@ -109,14 +137,22 @@ const { slug } = Astro.props;
 		color: var(--color-accent);
 	}
 	.like-heart {
-		width: 0.9em;
-		height: 0.9em;
+		width: 1em;
+		height: 1em;
 	}
 	.heart-solid {
 		display: none;
 	}
+	.like-label b {
+		font-weight: 500;
+		color: var(--color-heading);
+		transition: color 200ms ease;
+	}
 	.like-btn.is-liked {
 		color: var(--color-link);
+	}
+	.like-btn.is-liked .like-label b {
+		color: inherit;
 	}
 	.like-btn.is-liked .heart-outline {
 		display: none;
@@ -124,15 +160,13 @@ const { slug } = Astro.props;
 	.like-btn.is-liked .heart-solid {
 		display: block;
 	}
-	.like-ellipsis {
-		display: none;
-		margin-left: 2px;
-	}
-	.like.is-pending .like-ellipsis {
-		display: inline;
-	}
-	.like-error {
+	.like-btn.is-error {
 		color: var(--color-accent);
-		font-size: 0.8rem;
+	}
+	.like-btn.is-error .like-label b {
+		color: inherit;
+	}
+	.like-btn.is-pending {
+		color: var(--color-meta);
 	}
 </style>
