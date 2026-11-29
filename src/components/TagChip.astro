@@ -1,0 +1,10 @@
+---
+// 标签胶囊（DESIGN.md §4.4），中文标签统一 encodeURIComponent
+interface Props {
+	tag: string;
+}
+
+const { tag } = Astro.props;
+---
+
+<a class="tag-chip" href={`/tags/${encodeURIComponent(tag)}/`}>{tag}</a>

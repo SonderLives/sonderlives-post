@@ -1,0 +1,64 @@
+---
+// 文章悬浮目录（DESIGN.md §4.8）：≥1200px 显示，滚动时 2px 黑色指示条跟随
+interface Heading {
+	depth: number;
+	slug: string;
+	text: string;
+}
+
+interface Props {
+	headings: Heading[];
+}
+
+const { headings } = Astro.props;
+---
+
+<aside id="toc" aria-label="文章目录">
+	<span class="toc-title">Content</span>
+	<nav>
+		<span id="toc-indicator" style="top: 0; height: 0;"></span>
+		<ul>
+			{
+				headings.map((heading) => (
+					<li class={heading.depth === 3 ? 'toc-l3' : ''}>
+						<a href={`#${heading.slug}`}>{heading.text}</a>
+					</li>
+				))
+			}
+		</ul>
+	</nav>
+</aside>
+
+<script>
+	const toc = document.getElementById('toc');
+	if (toc) {
+		const links = Array.from(toc.querySelectorAll<HTMLAnchorElement>('a'));
+		const indicator = document.getElementById('toc-indicator');
+		const items = links
+			.map((link) => ({
+				link,
+				heading: document.getElementById(decodeURIComponent(link.hash.slice(1))),
+			}))
+			.filter((item): item is { link: HTMLAnchorElement; heading: HTMLElement } =>
+				Boolean(item.heading),
+			);
+
+		const setActive = () => {
+			if (items.length === 0) return;
+			let active = items[0];
+			for (const item of items) {
+				if (item.heading.getBoundingClientRect().top <= 100) active = item;
+			}
+			for (const link of links) {
+				link.classList.toggle('toc-active', link === active.link);
+			}
+			if (indicator) {
+				indicator.style.top = `${active.link.offsetTop}px`;
+				indicator.style.height = `${active.link.offsetHeight}px`;
+			}
+		};
+
+		setActive();
+		window.addEventListener('scroll', setActive, { passive: true });
+	}
+</script>

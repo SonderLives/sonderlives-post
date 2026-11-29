@@ -1,0 +1,29 @@
+---
+// 全站基础布局：720px 单栏外壳 + 桌面悬浮导航 + 移动端底部导航 + 页脚
+import BaseHead from '../components/BaseHead.astro';
+import SiteNav from '../components/SiteNav.astro';
+import Footer from '../components/Footer.astro';
+import MobileNav from '../components/MobileNav.astro';
+
+interface Props {
+	title: string;
+	description?: string;
+}
+
+const { title, description } = Astro.props;
+---
+
+<!doctype html>
+<html lang="zh-cn">
+	<head>
+		<BaseHead title={title} description={description} />
+	</head>
+	<body>
+		<SiteNav />
+		<div class="content">
+			<slot />
+			<Footer />
+		</div>
+		<MobileNav />
+	</body>
+</html>

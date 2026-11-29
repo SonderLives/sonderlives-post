@@ -1,0 +1,71 @@
+---
+title: 用 Astro 搭一个纯静态博客
+description: 从官方模板到设计系统落地，记录这个博客的技术选型和搭建过程。
+pubDate: 2026-11-20
+tags: [Astro, 工具]
+---
+
+import Callout from '../../components/Callout.astro';
+
+这篇文章记录本站的搭建过程，也算给自己留一份备忘。
+
+## 为什么选 Astro
+
+要求很简单：**纯静态输出**，写 MDX，构建快，不引入运行时框架。对比下来 Astro 最合适——默认零 JS，内容集合（Content Collections）对博客这种结构化内容刚刚好，还能用组件写 MDX。
+
+| 方案 | 输出 | 上手成本 | 备注 |
+|---|---|---|---|
+| Astro | 纯静态 | 低 | 零运行时，组件即模板 |
+| Next.js | 可静态 | 中 | 对博客来说偏重 |
+| Hugo | 纯静态 | 中 | 快，但定制模板要学 Go |
+
+## 搭建步骤
+
+初始化之后，核心就三步。
+
+### 1. 定义内容集合
+
+在 `src/content.config.ts` 里声明 frontmatter 的类型，写错会直接在构建时报错：
+
+```ts
+import { defineCollection } from 'astro:content';
+import { glob } from 'astro/loaders';
+import { z } from 'astro/zod';
+
+const blog = defineCollection({
+	loader: glob({ base: './src/content/blog', pattern: '**/*.{md,mdx}' }),
+	schema: z.object({
+		title: z.string(),
+		pubDate: z.coerce.date(),
+		tags: z.array(z.string()).default([]),
+	}),
+});
+
+export const collections = { blog };
+```
+
+### 2. 设计令牌落成 CSS 变量
+
+所有颜色、字号先写成变量，组件只引用变量不写裸值：
+
+```css
+:root {
+	--color-background: #fcfcfc;
+	--color-accent: #ff1919;
+	--page-width: 45rem;
+}
+```
+
+### 3. 构建与部署
+
+```bash
+npm run build   # 输出到 dist/，拖去任意静态托管即可
+```
+
+<Callout variant="info" title="提示">
+	Astro 的 `astro dev` 支持后台模式，配合 `astro dev logs` 看日志，开发体验很顺。
+</Callout>
+
+## 小结
+
+静态博客的乐趣在于**可控**：每一像素都能解释来龙去脉。下一步是给首页加一个「现在在读什么」的栏目。

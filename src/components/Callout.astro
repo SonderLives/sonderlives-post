@@ -1,0 +1,34 @@
+---
+// Callout 提示块（DESIGN.md §4.6），5 种变体，可在 MDX 中直接使用：
+// import Callout from '../../components/Callout.astro';
+// <Callout variant="info" title="提示">正文</Callout>
+interface Props {
+	variant?: 'default' | 'cta' | 'info' | 'warn' | 'note';
+	title?: string;
+}
+
+const { variant = 'default', title } = Astro.props;
+const icons: Record<string, string> = {
+	default: '📌',
+	cta: '🚀',
+	info: '💡',
+	warn: '⚠️',
+	note: '📝',
+};
+---
+
+<aside class={`callout callout-${variant}`}>
+	{
+		title && (
+			<p class="callout-title">
+				<span class="callout-icon" aria-hidden="true">
+					{icons[variant]}
+				</span>
+				<span class="callout-title-text">{title}</span>
+			</p>
+		)
+	}
+	<div class="callout-body">
+		<slot />
+	</div>
+</aside>

@@ -1,0 +1,34 @@
+---
+// 单个标签的文章列表（中文标签使用 encodeURIComponent 保持链接一致）
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PostList from '../../components/PostList.astro';
+import { SITE_TITLE } from '../../consts';
+import type { CollectionEntry } from 'astro:content';
+
+export async function getStaticPaths() {
+	const posts = await getCollection('blog', ({ data }) => !data.draft);
+	const byTag = new Map<string, CollectionEntry<'blog'>[]>();
+	for (const post of posts) {
+		for (const tag of post.data.tags) {
+			if (!byTag.has(tag)) byTag.set(tag, []);
+			byTag.get(tag)!.push(post);
+		}
+	}
+	return [...byTag.entries()].map(([tag, tagPosts]) => ({
+		// 使用原始标签值，Astro 会在生成/匹配路由时处理 URL 编码
+		params: { tag },
+		props: {
+			tag,
+			posts: tagPosts.sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()),
+		},
+	}));
+}
+
+const { tag, posts } = Astro.props;
+---
+
+<BaseLayout title={`#${tag} - ${SITE_TITLE}`}>
+	<h1 class="page-title">#{tag}</h1>
+	<PostList posts={posts} />
+</BaseLayout>

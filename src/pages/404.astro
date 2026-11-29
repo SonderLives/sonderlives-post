@@ -1,0 +1,10 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE_TITLE } from '../consts';
+---
+
+<BaseLayout title={`404 - ${SITE_TITLE}`}>
+	<h1 class="page-title">404</h1>
+	<p>这一页不存在，可能被移走了，也可能从来没写过。</p>
+	<p><a href="/" class="more-link">← 回到首页</a></p>
+</BaseLayout>

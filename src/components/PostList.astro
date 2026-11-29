@@ -1,0 +1,26 @@
+---
+// 文章索引列表：日期列 + 标题列基线对齐（DESIGN.md §4.2）
+import type { CollectionEntry } from 'astro:content';
+import FormattedDate from './FormattedDate.astro';
+
+interface Props {
+	posts: CollectionEntry<'blog'>[];
+}
+
+const { posts } = Astro.props;
+---
+
+<ul class="post-list">
+	{
+		posts.map((post) => (
+			<li class="post-item">
+				<div class="meta">
+					<FormattedDate date={post.data.pubDate} />
+				</div>
+				<span class="post-title">
+					<a href={`/posts/${post.id}/`}>{post.data.title}</a>
+				</span>
+			</li>
+		))
+	}
+</ul>

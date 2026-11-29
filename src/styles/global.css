@@ -1,141 +1,824 @@
 /*
-  The CSS in this style tag is based off of Bear Blog's default CSS.
-  https://github.com/HermanMartinus/bearblog/blob/297026a877bc2ab2b3bdfbd6b9f7961c350917dd/templates/styles/blog/default.css
-  License MIT: https://github.com/HermanMartinus/bearblog/blob/master/LICENSE.md
+ * Sonderlives 设计系统 —— 数值全部来自根目录 DESIGN.md（提取自 thefivekey.com）。
+ * 结构：1.令牌  2.基础  3.布局  4.导航  5.外壳组件  6.文章系统  7.目录TOC  8.Callout  9.响应式
  */
 
+/* ========== 1. 设计令牌 ========== */
 :root {
-	--accent: #2337ff;
-	--accent-dark: #000d8a;
-	--black: 15, 18, 25;
-	--gray: 96, 115, 159;
-	--gray-light: 229, 233, 240;
-	--gray-dark: 34, 41, 57;
-	--gray-gradient: rgba(var(--gray-light), 50%), #fff;
-	--box-shadow:
-		0 2px 6px rgba(var(--gray), 25%), 0 8px 24px rgba(var(--gray), 33%),
-		0 16px 32px rgba(var(--gray), 33%);
+	--color-background: #fcfcfc;
+	--color-surface: #ffffff;
+	--color-text: #22272a;
+	--color-heading: #000000;
+	--color-content-text: #333333;
+	--color-text-secondary: #555555;
+	--color-meta: #666666;
+	--color-quote: #888888;
+	--color-border: #666666;
+	--color-border-soft: #e8e8e8;
+	--color-accent: #ff1919; /* 信号红：只做悬停点缀 */
+	--color-link: #b60101; /* 深红：正文链接 */
+	--color-code-bg: #efede5;
+	--color-code-text: #2d2d2d;
+	--color-code-lang: #9c9081;
+	--color-inline-code-bg: #f5f5f5;
+	--color-warm-1: #efede5;
+	--color-warm-2: #dddbd2;
+
+	--font-family-body:
+		'IBM Plex Mono', Consolas, 'Liberation Mono', Menlo, Monaco, 'Source Han Sans CN',
+		'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+	--font-family-ui: Inter, -apple-system, BlinkMacSystemFont, sans-serif;
+
+	--font-size: 14px; /* 外壳字号 */
+	--line-height: 1.65;
+	--page-width: 45rem; /* 720px 单栏 */
 }
-body {
-	font-family: var(--font-atkinson);
+
+/* ========== 2. 基础 ========== */
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+html {
 	margin: 0;
 	padding: 0;
-	text-align: left;
-	background: linear-gradient(var(--gray-gradient)) no-repeat;
-	background-size: 100% 600px;
-	word-wrap: break-word;
-	overflow-wrap: break-word;
-	color: rgb(var(--gray-dark));
-	font-size: 20px;
-	line-height: 1.7;
+	-webkit-text-size-adjust: 100%;
 }
-main {
-	width: 720px;
-	max-width: calc(100% - 2em);
-	margin: auto;
-	padding: 3em 1em;
+
+body {
+	margin: 0;
+	min-height: 100%;
+	background-color: var(--color-background);
+	color: var(--color-text);
+	font-family: var(--font-family-body);
+	font-weight: 400;
+	font-size: var(--font-size);
+	line-height: var(--line-height);
 }
+
 h1,
 h2,
 h3,
 h4,
 h5,
-h6 {
-	margin: 0 0 0.5rem 0;
-	color: rgb(var(--black));
-	line-height: 1.2;
+h6,
+p,
+figure,
+blockquote {
+	margin: 0;
 }
-h1 {
-	font-size: 3.052em;
-}
-h2 {
-	font-size: 2.441em;
-}
-h3 {
-	font-size: 1.953em;
-}
-h4 {
-	font-size: 1.563em;
-}
-h5 {
-	font-size: 1.25em;
-}
-strong,
-b {
-	font-weight: 700;
-}
+
 a {
-	color: var(--accent);
+	cursor: pointer;
 }
-a:hover {
-	color: var(--accent);
+
+strong {
+	font-weight: 700;
+	color: var(--color-heading);
 }
-p {
-	margin-bottom: 1em;
-}
-.prose p {
-	margin-bottom: 2em;
-}
-textarea {
-	width: 100%;
-	font-size: 16px;
-}
-input {
-	font-size: 16px;
-}
-table {
-	width: 100%;
-}
+
 img {
 	max-width: 100%;
 	height: auto;
-	border-radius: 8px;
 }
-code {
-	padding: 2px 5px;
-	background-color: rgb(var(--gray-light));
-	border-radius: 2px;
+
+::selection {
+	background: rgba(255, 25, 25, 0.12);
 }
-pre {
-	padding: 1.5em;
-	border-radius: 8px;
+
+/* ========== 3. 布局 ========== */
+.content {
+	max-width: var(--page-width);
+	margin: 0 auto;
+	padding: 4rem 1rem;
 }
-pre > code {
-	all: unset;
+
+.page-title {
+	margin: 0 0 1.5rem;
+	font-size: 28px;
+	font-weight: 700;
+	letter-spacing: 0.01em;
+	color: var(--color-heading);
 }
-blockquote {
-	border-left: 4px solid var(--accent);
-	padding: 0 0 0 20px;
-	margin: 0;
-	font-size: 1.333em;
+
+/* ========== 4. 导航 ========== */
+/* 桌面端：右上角悬浮文字导航（≥500px） */
+.site-nav {
+	position: fixed;
+	top: 20px;
+	right: 24px;
+	z-index: 100;
+	display: flex;
+	gap: 20px;
 }
-hr {
+
+.site-nav a {
+	font-size: 13px;
+	color: var(--color-meta);
+	text-decoration: none;
+	transition: color 0.2s;
+}
+
+.site-nav a:hover {
+	color: var(--color-heading);
+	text-decoration: underline;
+}
+
+/* 移动端：底部固定导航条（<500px） */
+.mobile-nav {
+	display: none;
+}
+
+.mobile-nav-toggle {
+	background: none;
 	border: none;
-	border-top: 1px solid rgb(var(--gray-light));
+	padding: 0;
+	font: inherit;
+	color: var(--color-heading);
+	cursor: pointer;
 }
-@media (max-width: 720px) {
-	body {
-		font-size: 18px;
-	}
-	main {
-		padding: 1em;
+
+.mobile-nav-toggle .icon-svg {
+	margin-right: 0.4em;
+}
+
+.mobile-nav-links[hidden] {
+	display: none;
+}
+
+.mobile-nav-links {
+	margin: 0 -1rem;
+	padding: 10px 0 12px;
+	background: var(--color-warm-2);
+}
+
+.mobile-nav-links ul {
+	display: flex;
+	justify-content: space-around;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.mobile-nav-links a {
+	color: var(--color-heading);
+	text-decoration: none;
+}
+
+/* ========== 5. 外壳组件 ========== */
+/* —— 首页问候区 —— */
+#about h1 {
+	margin: 3rem 0 1rem;
+	font-size: 28px;
+	font-weight: 700;
+	letter-spacing: 0.01em;
+	color: var(--color-heading);
+}
+
+.about p {
+	font-size: 1.05rem;
+	margin-bottom: 1rem;
+}
+
+.about p:last-child {
+	margin-bottom: 0;
+}
+
+/* 深红下划线链接（正文/关于页） */
+.about a:not(.icon) {
+	color: var(--color-link);
+	text-decoration: underline;
+	text-decoration-color: rgba(182, 1, 1, 0.35);
+	text-decoration-thickness: 1px;
+	text-underline-offset: 4px;
+	transition: color 0.2s;
+}
+
+.about a:not(.icon):hover {
+	color: #000;
+	text-decoration-color: rgba(0, 0, 0, 0.45);
+}
+
+/* 图标链接（RSS）：默认黑色，悬停信号红 */
+a.icon {
+	color: var(--color-heading);
+	text-decoration: none;
+	transition: color 0.2s;
+}
+
+a.icon:hover {
+	color: var(--color-accent);
+}
+
+.icon-svg {
+	display: inline-block;
+	width: 1em;
+	height: 1em;
+	line-height: 1;
+	vertical-align: -0.125em;
+}
+
+.icon-svg > svg {
+	display: block;
+	width: 100%;
+	height: 100%;
+	fill: currentColor;
+}
+
+/* —— 栏目标题（「文章」）—— */
+.section-title {
+	display: block;
+	margin: 3rem 0 1rem;
+	font-size: 17.5px;
+	font-weight: 700;
+	color: var(--color-heading);
+}
+
+.section-title a {
+	color: inherit;
+	text-decoration: none;
+}
+
+/* 悬停时 6px 信号红粗下划线（贴底） */
+.section-title a:hover {
+	background-image: linear-gradient(transparent, transparent 6px, var(--color-accent) 6px);
+	background-position: bottom;
+	background-size: 100% 6px;
+	background-repeat: no-repeat;
+}
+
+/* —— 文章列表：日期列 + 标题列 基线对齐的索引表 —— */
+.post-list {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.post-item {
+	margin-bottom: 0.825rem;
+}
+
+.post-item .meta {
+	display: block;
+	margin-right: 16px;
+	min-width: 100px;
+	color: var(--color-meta);
+	font-size: 0.8rem;
+}
+
+.post-item .post-title a {
+	font-size: 1.05rem;
+	line-height: 1.4;
+	color: var(--color-text);
+	text-decoration: none;
+	transition: color 0.2s;
+}
+
+.post-item .post-title a:hover {
+	color: #000;
+	text-decoration: underline;
+}
+
+/* —— 「查看更多 →」—— */
+.more-link {
+	display: inline-block;
+	margin-top: 0.8rem;
+	font-size: 0.9rem;
+	color: var(--color-meta);
+	text-decoration: none;
+	transition: color 0.2s;
+}
+
+.more-link:hover {
+	color: var(--color-accent);
+	text-decoration: none;
+}
+
+/* —— 标签胶囊 —— */
+.tag-chip {
+	display: inline-block;
+	padding: 0.3rem 0.85rem;
+	background: #f0f0f0;
+	border-radius: 9999px;
+	color: #333;
+	font-size: 0.75rem;
+	line-height: 1.4;
+	text-decoration: none;
+	transition: background 0.2s, color 0.2s;
+}
+
+.tag-chip:hover {
+	background: #e4e4e4;
+	color: #000;
+}
+
+.tag-count {
+	margin-left: 0.25rem;
+	color: #999;
+	font-size: 0.9em;
+}
+
+.tag-cloud {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.8rem;
+	margin: 1.5rem 0;
+	padding: 0;
+	list-style: none;
+}
+
+/* —— 归档年份组 —— */
+.year-group h2 {
+	margin: 2.5rem 0 1rem;
+	font-size: 28px;
+	font-weight: 700;
+	color: var(--color-heading);
+}
+
+.year-group:first-of-type h2 {
+	margin-top: 0.5rem;
+}
+
+/* —— 页脚 —— */
+.site-footer {
+	margin-top: 4rem;
+	color: var(--color-meta);
+	font-size: 12px;
+	text-align: center;
+}
+
+/* ========== 6. 文章系统（第二排印系统） ========== */
+.back-home {
+	display: block;
+	margin: 0 0 2rem;
+	font-family: var(--font-family-ui);
+	font-size: 12px;
+	font-weight: 500;
+	color: var(--color-link);
+	letter-spacing: 0.15em;
+	text-transform: uppercase;
+	text-decoration: none;
+	transition: color 0.2s;
+}
+
+.back-home:hover {
+	color: #000;
+}
+
+article header {
+	padding-bottom: 1.5rem;
+	margin-bottom: 1.5rem;
+}
+
+.posttitle {
+	margin: 0 0 1rem;
+	font-size: 34px;
+	font-weight: 500;
+	line-height: 1.4;
+	color: var(--color-heading);
+}
+
+.post-meta {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.6rem 1rem;
+	align-items: center;
+	justify-content: space-between;
+}
+
+.meta-left {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	color: var(--color-meta);
+	font-size: 0.8rem;
+}
+
+.tag-list {
+	display: inline-flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+/* 文末标签：# 前缀 + 2px 信号红下划线常驻 */
+.post-tags {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.8rem;
+	margin: 2.5rem 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.tag-link {
+	color: var(--color-link);
+	font-size: 0.9rem;
+	text-decoration: underline;
+	text-decoration-color: var(--color-accent);
+	text-decoration-thickness: 2px;
+	text-underline-offset: 4px;
+	transition: color 0.2s;
+}
+
+.tag-link:hover {
+	color: #000;
+	text-decoration-color: #000;
+}
+
+.tag-link::before {
+	content: '#';
+	color: var(--color-accent);
+}
+
+/* —— 正文 .prose：17px / 1.8 / #333 —— */
+.prose {
+	font-size: 17px;
+	line-height: 1.8;
+	color: var(--color-content-text);
+}
+
+.prose a {
+	color: var(--color-link);
+	text-decoration: underline;
+	text-decoration-color: rgba(182, 1, 1, 0.35);
+	text-decoration-thickness: 1px;
+	text-underline-offset: 4px;
+	transition: color 0.2s;
+}
+
+.prose a:hover {
+	color: #000;
+	text-decoration-color: rgba(0, 0, 0, 0.45);
+}
+
+.prose h2 {
+	margin: 4.5rem 0 1.2rem;
+	font-size: 24px;
+	font-weight: 700;
+	line-height: 1.5;
+	color: var(--color-heading);
+}
+
+.prose h3 {
+	margin: 2.5rem 0 0.8rem;
+	font-size: 19px;
+	font-weight: 700;
+	color: var(--color-heading);
+}
+
+.prose h4,
+.prose h5,
+.prose h6 {
+	margin: 2rem 0 0.6rem;
+	font-size: 19px;
+	font-weight: 700;
+	color: var(--color-heading);
+}
+
+.prose p {
+	margin: 0 0 1rem;
+}
+
+.prose blockquote {
+	margin: 2rem 0;
+	padding: 0.2em 0 0.2em 1.3em;
+	border-left: 2px solid #000;
+	color: var(--color-text-secondary);
+	font-style: normal;
+}
+
+.prose blockquote p {
+	margin: 0;
+}
+
+.prose blockquote p + p {
+	margin-top: 0.6rem;
+}
+
+.prose ul,
+.prose ol {
+	margin: 1rem 0;
+	padding-left: 1.8em;
+}
+
+.prose li {
+	margin: 0.35rem 0;
+}
+
+.prose li::marker {
+	color: var(--color-meta);
+}
+
+/* 行内代码 */
+.prose code {
+	padding: 2px 6px;
+	background: var(--color-inline-code-bg);
+	border: 1px solid var(--color-border-soft);
+	border-radius: 4px;
+	font-size: 0.9em;
+	color: #333;
+	font-family: var(--font-family-body);
+}
+
+/* 代码块：米纸色满宽底 + 大写语言标签 */
+.prose pre {
+	margin: 1.2rem 0 2rem;
+	padding: 0;
+	background: transparent;
+}
+
+.prose pre.astro-code {
+	background-color: var(--color-code-bg) !important;
+	color: var(--color-code-text) !important;
+	border: none;
+	border-radius: 0;
+	padding: 0.6rem 1.2rem 1.2rem;
+	font-size: 13px;
+	line-height: 1.75;
+	overflow-x: auto;
+	font-family: var(--font-family-body);
+}
+
+.prose pre.astro-code code {
+	padding: 0;
+	background: none;
+	border: none;
+	font-size: inherit;
+	color: inherit;
+}
+
+.prose pre.astro-code[data-language]::before {
+	content: attr(data-language);
+	display: block;
+	margin-bottom: 0.6rem;
+	font-size: 0.7rem;
+	font-weight: 500;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--color-code-lang);
+}
+
+.prose figure {
+	margin: 2rem 0;
+}
+
+.prose figcaption {
+	margin-top: 0.6rem;
+	color: var(--color-meta);
+	font-size: 0.85em;
+	line-height: 1.6;
+	text-align: center;
+}
+
+.prose hr {
+	border: none;
+	border-top: 0.5px dashed var(--color-content-text);
+	opacity: 0.5;
+	margin: 20px 0;
+}
+
+/* 表格：无竖线，th 底边 1px 近黑 */
+.prose table {
+	width: 100%;
+	margin: 2rem 0 2.8rem;
+	font-size: 0.95em;
+	line-height: 1.6;
+	border-collapse: collapse;
+	border: none;
+}
+
+.prose th {
+	padding: 1rem 1.25rem;
+	border-bottom: 1px solid #1a1a1a;
+	text-align: left;
+	font-weight: 700;
+	font-size: 1em;
+	color: #0a0a0a;
+	white-space: nowrap;
+}
+
+.prose td {
+	padding: 0.8rem 1.25rem;
+	border-bottom: 1px solid var(--color-border-soft);
+	text-align: left;
+	vertical-align: top;
+}
+
+/* ========== 7. 文章目录 TOC（≥1200px 悬浮左侧） ========== */
+#toc {
+	display: none;
+}
+
+@media screen and (min-width: 1200px) {
+	#toc {
+		display: block;
+		position: fixed;
+		top: 240px;
+		left: 50px;
+		z-index: 100;
+		max-width: calc((100vw - var(--page-width)) / 2 - 80px);
 	}
 }
 
-.sr-only {
-	border: 0;
-	padding: 0;
+.toc-title {
+	display: block;
+	margin: 0 0 12px;
+	font-family: var(--font-family-ui);
+	font-size: 12px;
+	font-weight: 700;
+	letter-spacing: 0.15em;
+	text-transform: uppercase;
+	color: #000;
+}
+
+#toc nav {
+	position: relative;
+	border-left: 2px solid rgba(0, 0, 0, 0.1);
+}
+
+#toc ul {
 	margin: 0;
-	position: absolute !important;
-	height: 1px;
-	width: 1px;
-	overflow: hidden;
-	/* IE6, IE7 - a 0 height clip, off to the bottom right of the visible 1px box */
-	clip: rect(1px 1px 1px 1px);
-	/* maybe deprecated but we need to support legacy browsers */
-	clip: rect(1px, 1px, 1px, 1px);
-	/* modern browsers, clip-path works inwards from each corner */
-	clip-path: inset(50%);
-	/* added line to stop words getting smushed together (as they go onto separate lines and some screen readers do not understand line feeds as a space */
-	white-space: nowrap;
+	padding: 0 8px 0 16px;
+	list-style: none;
+}
+
+#toc li {
+	margin: 0;
+	padding: 0.1rem 0;
+	line-height: 1.35;
+}
+
+#toc li.toc-l3 {
+	padding-left: 14px;
+}
+
+#toc a {
+	display: block;
+	font-size: 13px;
+	color: var(--color-meta);
+	text-decoration: none;
+	transition: color 0.2s;
+}
+
+#toc a:hover {
+	color: var(--color-text);
+}
+
+#toc a.toc-active {
+	color: var(--color-heading);
+	font-weight: 700;
+}
+
+#toc-indicator {
+	position: absolute;
+	left: -2px;
+	width: 2px;
+	background: var(--color-heading);
+	transition: top 0.15s ease, height 0.15s ease;
+}
+
+/* ========== 8. Callout 提示块（5 变体） ========== */
+.callout {
+	margin: 1.8rem 0 2.2rem;
+	padding: 1rem 1.4rem 1.1rem;
+	background: #fafaf9;
+	border: 1px solid #e7e5e4;
+	border-left: 3px solid #999;
+	border-radius: 6px;
+	font-size: 0.95em;
+	line-height: 1.7;
+}
+
+.callout-title {
+	display: flex;
+	align-items: center;
+	gap: 0.45rem;
+	margin: 0 0 0.5rem;
+	font-weight: 600;
+	font-size: 0.95em;
+	color: #222;
+	letter-spacing: 0.01em;
+}
+
+.callout-icon {
+	font-size: 1.05em;
+	line-height: 1;
+}
+
+.callout-body {
+	color: #444;
+}
+
+.callout-body p {
+	margin: 0.4rem 0;
+}
+
+.callout-body > :first-child {
+	margin-top: 0;
+}
+
+.callout-body > :last-child {
+	margin-bottom: 0;
+}
+
+.callout-body a {
+	color: var(--color-link);
+	text-decoration: underline;
+	text-underline-offset: 2px;
+}
+
+.callout-body a:hover {
+	color: #000;
+	text-decoration: none;
+}
+
+.callout-cta {
+	border-left-color: var(--color-link);
+	background: #fdf8f3;
+	border-color: #f3e6dc;
+}
+
+.callout-cta .callout-title {
+	color: #7a0000;
+}
+
+.callout-info {
+	border-left-color: #3b82f6;
+	background: #f5faff;
+	border-color: #dceaf9;
+}
+
+.callout-info .callout-title {
+	color: #1e3a8a;
+}
+
+.callout-warn {
+	border-left-color: #f59e0b;
+	background: #fffbeb;
+	border-color: #fde68a;
+}
+
+.callout-warn .callout-title {
+	color: #78350f;
+}
+
+.callout-note {
+	border-left-color: #8b5cf6;
+	background: #faf7ff;
+	border-color: #e9dcff;
+}
+
+.callout-note .callout-title {
+	color: #4c1d95;
+}
+
+/* ========== 9. 响应式 ========== */
+@media (min-width: 480px) {
+	.post-item {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		margin-bottom: 0.425rem;
+	}
+
+	.post-item .meta {
+		text-align: left;
+	}
+}
+
+@media (max-width: 600px) {
+	.prose table {
+		display: block;
+		overflow-x: auto;
+		font-size: 0.85em;
+		-webkit-overflow-scrolling: touch;
+	}
+}
+
+@media (max-width: 500px) {
+	.site-nav {
+		display: none;
+	}
+
+	body {
+		padding-bottom: 76px;
+	}
+
+	.mobile-nav {
+		display: block;
+		position: fixed;
+		bottom: 0;
+		left: 0;
+		right: 0;
+		z-index: 500;
+		padding: 1rem;
+		background: var(--color-warm-1);
+		border-top: 1px solid var(--color-border);
+		text-align: center;
+	}
 }

@@ -1,5 +1,5 @@
-// Place any global data in this file.
-// You can import this data from anywhere in your site by using the `import` keyword.
+// 全站通用数据，遵循 DESIGN.md 的品牌设定。
 
-export const SITE_TITLE = 'Astro Blog';
-export const SITE_DESCRIPTION = 'Welcome to my website!';
+export const SITE_TITLE = 'Sonderlives';
+export const SITE_AUTHOR = 'Sonderlives';
+export const SITE_DESCRIPTION = '记录设计、技术与生活的思考。';

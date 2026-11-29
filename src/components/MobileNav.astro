@@ -1,0 +1,29 @@
+---
+// 移动端底部固定导航条（<500px 显示），米纸色底，符合 DESIGN.md §5.3
+---
+
+<div class="mobile-nav">
+	<button id="mobile-nav-toggle" type="button" aria-expanded="false" aria-controls="mobile-nav-links">
+		☰ 菜单
+	</button>
+	<div id="mobile-nav-links" hidden>
+		<ul>
+			<li><a href="/">首页</a></li>
+			<li><a href="/archives/">文章</a></li>
+			<li><a href="/tags/">标签</a></li>
+			<li><a href="/about/">关于</a></li>
+			<li><a href="/rss.xml">RSS</a></li>
+		</ul>
+	</div>
+</div>
+
+<script>
+	const toggle = document.getElementById('mobile-nav-toggle');
+	const links = document.getElementById('mobile-nav-links');
+	toggle?.addEventListener('click', () => {
+		if (!links) return;
+		const willShow = links.hidden;
+		links.hidden = !willShow;
+		toggle.setAttribute('aria-expanded', String(willShow));
+	});
+</script>
