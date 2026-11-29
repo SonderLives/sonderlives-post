@@ -86,7 +86,9 @@ const { slug } = Astro.props;
 			busy = true;
 			btn.disabled = true;
 			btn.classList.add('is-pending');
-			labelEl.textContent = '…';
+			// 方向性状态文案：让用户知道此刻在赞还是在取消
+			const wasLiked = btn.getAttribute('aria-pressed') === 'true';
+			labelEl.textContent = wasLiked ? '取消点赞中…' : '点赞中…';
 			toggleLike(slug)
 				.then((s) => {
 					confirmed = s;

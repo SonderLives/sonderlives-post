@@ -144,9 +144,12 @@ export async function handleToggleLike(ctx: FunctionContext): Promise<Response> 
 		}); // 点赞（幂等覆盖写）
 	}
 
-	// 写后核验：返回服务端最终状态而非本请求的意图状态（并发下两者可能不同）
-	const after = await store.getLike(slug, session.visitorId);
-	const count = await store.countLikes(slug);
+	// 写后核验：返回服务端最终状态而非本请求的意图状态（并发下两者可能不同）。
+	// 核验读与计数互不依赖，并行执行省一次串行往返。
+	const [after, count] = await Promise.all([
+		store.getLike(slug, session.visitorId),
+		store.countLikes(slug),
+	]);
 	return jsonResponse(
 		{ success: true, data: { liked: after !== null, count } },
 		{ headers: await renewalHeaders(session, secret) }
