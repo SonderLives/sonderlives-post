@@ -16,6 +16,7 @@ import {
 import { validateSlug } from '../cloud-functions/api/lib/slug.ts';
 import { jsonResponse, errorResponse } from '../cloud-functions/api/lib/http.ts';
 import { rateLimit, envInt } from '../cloud-functions/api/lib/rate-limit.ts';
+import { checkPostOrigin, parseAllowedOrigins } from '../cloud-functions/api/lib/security.ts';
 
 let passed = 0;
 let failed = 0;
@@ -107,6 +108,46 @@ function assertEqual(actual, expected, label) {
 	assertEqual(shouldRenew(exp, issuedAt + Math.floor(TTL_SECONDS / 3)), false, '剩余恰为 2/3 无需续期');
 	assertEqual(shouldRenew(exp, issuedAt + Math.floor((TTL_SECONDS * 2) / 3)), true, '剩余 1/3 触发续期');
 	assertEqual(shouldRenew(exp, exp), true, '到期瞬间必触发');
+}
+
+// ── security：Origin 校验 ─────────────────────────────────
+{
+	// 注意：undici 的 Request 构造器会剥离 Host/Referer 等受控头，
+	// 无法用真实 Request 模拟"生产网关改写头"的场景 → 用最小 mock 请求对象。
+	const mockReq = (headers, url = 'https://fn-internal.local/api/likes/x') => ({
+		url,
+		headers: { get: (n) => headers[n.toLowerCase()] ?? null },
+	});
+
+	// 生产网关场景：Host 被改写为内部地址、无 x-forwarded-host（本次线上 403 的根因）
+	const prodHeaders = (origin, referer) => ({
+		origin,
+		host: 'fn-internal.local',
+		...(referer ? { referer } : {}),
+	});
+
+	assertEqual(checkPostOrigin(mockReq(prodHeaders('https://www.sonderlives.why.vin')), []), false, '生产场景：无白名单无 Referer 拒绝（复现线上 403）');
+	assertEqual(checkPostOrigin(mockReq(prodHeaders('https://www.sonderlives.why.vin')), ['https://www.sonderlives.why.vin']), true, '白名单兜底通过');
+	assertEqual(
+		checkPostOrigin(mockReq(prodHeaders('https://www.sonderlives.why.vin', 'https://www.sonderlives.why.vin/posts/x/')), []),
+		true,
+		'Referer host 匹配即通过（独立于 Host 链路的信号）'
+	);
+	assertEqual(
+		checkPostOrigin(mockReq(prodHeaders('https://evil.example', 'https://www.sonderlives.why.vin/posts/x/')), ['https://www.sonderlives.why.vin']),
+		false,
+		'Origin 不在白名单时 Referer 救不了跨站请求'
+	);
+	assertEqual(checkPostOrigin(mockReq({}), []), false, '缺失 Origin 拒绝');
+	assertEqual(parseAllowedOrigins(undefined).length, 0, 'parseAllowedOrigins 未设置返回空');
+	assertEqual(parseAllowedOrigins(' https://a.com , , https://b.com/ ').length, 2, 'parseAllowedOrigins 逗号分隔+去空');
+
+	// 本地 dev 场景：x-forwarded-host 注入（代理链路回归，真实 Request 即可）
+	const devReq = new Request('http://localhost:4330/api/likes/x', {
+		method: 'POST',
+		headers: { origin: 'http://localhost:8088', 'x-forwarded-host': 'localhost:8088' },
+	});
+	assertEqual(checkPostOrigin(devReq), true, '本地代理链路回归：x-forwarded-host 匹配');
 }
 
 // ── rate-limit ────────────────────────────────────────────

@@ -17,7 +17,7 @@ import { errorResponse, jsonResponse } from './http.js';
 import { cookieHeader, newVisitorId, resolveVisitorSession, shouldRenew, signToken, type VerifiedToken } from './identity.js';
 import { validateSlug } from './slug.js';
 import { rateLimit, envInt } from './rate-limit.js';
-import { checkPostOrigin } from './security.js';
+import { checkPostOrigin, parseAllowedOrigins } from './security.js';
 import { createStore } from './like-store.js';
 import type { FunctionContext } from './types.js';
 
@@ -38,6 +38,11 @@ function clientIp(ctx: FunctionContext): string {
 	if (ctx.clientIp) return ctx.clientIp;
 	const xff = ctx.request.headers.get('x-forwarded-for');
 	return xff ? xff.split(',')[0].trim() : 'unknown';
+}
+
+/** 站点 Origin 白名单（LIKE_ALLOWED_ORIGINS），生产确定性兜底 */
+function allowedOrigins(env: FunctionContext['env']): string[] {
+	return parseAllowedOrigins(env.LIKE_ALLOWED_ORIGINS);
 }
 
 function rateLimited(retryAfterSeconds: number): Response {
@@ -111,7 +116,15 @@ export async function handleGetLikes(ctx: FunctionContext): Promise<Response> {
  * 每身份细限流 → 幂等切换 → 写后核验返回最终状态。
  */
 export async function handleToggleLike(ctx: FunctionContext): Promise<Response> {
-	if (!checkPostOrigin(ctx.request)) {
+	if (!checkPostOrigin(ctx.request, allowedOrigins(ctx.env))) {
+		// 诊断日志：进 EdgeOne 函数日志，排查生产头转发行为用（无敏感数据）
+		console.error('[likes] origin rejected:', {
+			origin: ctx.request.headers.get('origin'),
+			host: ctx.request.headers.get('host'),
+			xfwd: ctx.request.headers.get('x-forwarded-host'),
+			referer: ctx.request.headers.get('referer'),
+			url: ctx.request.url,
+		});
 		return errorResponse('FORBIDDEN_ORIGIN', '请求来源不被允许', 403);
 	}
 
