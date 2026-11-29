@@ -32,9 +32,13 @@ server.listen(FE_PORT);
 console.log(`[makers-dev-frontend] listening on ${FE_PORT}, launching astro dev on :${ASTRO_PORT} …`);
 
 // ── 2. 拉起 astro dev，等待就绪后放行请求 ─────────────────────
-const astro = spawn(process.execPath, [astroBin, 'dev', '--port', String(ASTRO_PORT), '--host', '127.0.0.1'], {
-	stdio: 'inherit',
-});
+const astro = spawn(
+	process.execPath,
+	[astroBin, 'dev', '--port', String(ASTRO_PORT), '--host', '127.0.0.1', '--force'],
+	{ stdio: 'inherit' }
+);
+// --force：包装器拥有专属 astro 实例，若残留守护锁（astro dev 的后台实例）则直接替换，
+// 避免 "Another astro dev server is already running" 导致包装器自杀、前端代理失联。
 astro.on('exit', (code) => {
 	console.log(`[makers-dev-frontend] astro exited (${code})`);
 	process.exit(code ?? 0);
