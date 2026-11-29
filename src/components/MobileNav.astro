@@ -16,7 +16,6 @@ const pathname = Astro.url.pathname;
 			{NAV_LINKS.map((link) => (
 				<li><a href={link.href} aria-current={isCurrentPage(pathname, link) ? 'page' : undefined}>{link.label}</a></li>
 			))}
-			<li><a href="/rss.xml">RSS</a></li>
 		</ul>
 	</div>
 </div>
