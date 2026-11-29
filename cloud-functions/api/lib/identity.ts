@@ -12,7 +12,10 @@
 
 const COOKIE_NAME = 'sl_visitor';
 const TOKEN_VERSION = 'v1';
-const TTL_SECONDS = 180 * 24 * 60 * 60; // 180 天
+/** 400 天：浏览器 Cookie 寿命硬上限（Chrome/Firefox/WebKit 统一封顶），取满即最长持久身份 */
+export const TTL_SECONDS = 400 * 24 * 60 * 60;
+/** 滑动续期阈值：剩余寿命低于总寿命的 1/3 时，接口响应捎带同身份重签的新 Cookie */
+const RENEWAL_THRESHOLD = Math.floor(TTL_SECONDS / 3);
 
 const te = new TextEncoder();
 
@@ -55,15 +58,22 @@ export async function signToken(visitorId: string, secret: string, now = Math.fl
 	return `${TOKEN_VERSION}.${visitorId}.${exp}.${bytesToB64Url(new Uint8Array(sig))}`;
 }
 
+/** 验签通过的会话信息 */
+export interface VerifiedToken {
+	visitorId: string;
+	/** 签名内的过期时间（Unix 秒），供滑动续期判断 */
+	expiresAt: number;
+}
+
 /**
  * 校验令牌：签名常量时间验证（crypto.subtle.verify）+ 过期检查。
- * 有效返回 visitor_id，无效/过期返回 null。now 参数供测试注入时钟。
+ * 有效返回 { visitorId, expiresAt }，无效/过期返回 null。now 参数供测试注入时钟。
  */
 export async function verifyToken(
 	token: string | null | undefined,
 	secret: string,
 	now: number = Math.floor(Date.now() / 1000)
-): Promise<string | null> {
+): Promise<VerifiedToken | null> {
 	if (typeof token !== 'string') return null;
 	const parts = token.split('.');
 	if (parts.length !== 4 || parts[0] !== TOKEN_VERSION) return null;
@@ -77,7 +87,7 @@ export async function verifyToken(
 		b64UrlToBytes(sig),
 		te.encode(`${TOKEN_VERSION}|${visitorId}|${exp}`)
 	);
-	return ok ? visitorId : null;
+	return ok ? { visitorId, expiresAt: Number(exp) } : null;
 }
 
 /** 从请求 Cookie 中读取令牌（无 Cookie 返回 null） */
@@ -92,12 +102,20 @@ export function readCookieToken(request: Request): string | null {
 	return null;
 }
 
-/** 解析请求中的有效身份：无效/缺失返回 null */
-export async function resolveVisitorId(request: Request, secret: string | undefined): Promise<string | null> {
+/** 解析请求中的有效身份会话（含过期时间，供滑动续期判断）：无效/缺失返回 null */
+export async function resolveVisitorSession(
+	request: Request,
+	secret: string | undefined
+): Promise<VerifiedToken | null> {
 	if (!secret) return null;
 	const token = readCookieToken(request);
 	if (!token) return null;
 	return verifyToken(token, secret);
+}
+
+/** 滑动续期判断：剩余寿命 ≤ 总寿命的 1/3 时返回 true（仅在验签通过后调用） */
+export function shouldRenew(expiresAt: number, now: number = Math.floor(Date.now() / 1000)): boolean {
+	return expiresAt - now <= RENEWAL_THRESHOLD;
 }
 
 /** Set-Cookie 头 */

@@ -63,7 +63,7 @@ console.log(`=== 1. 会话：签发 / 复用 / 属性 ===`);
 	assert(/Secure/i.test(setCookie), 'Cookie 带 Secure');
 	assert(/SameSite=Lax/i.test(setCookie), 'Cookie 带 SameSite=Lax');
 	assert(/Path=\//.test(setCookie), 'Cookie 带 Path=/');
-	assert(/Max-Age=\d+/.test(setCookie), 'Cookie 带 Max-Age');
+	assert(/Max-Age=34560000/.test(setCookie), 'Cookie 带 Max-Age=400 天（34560000 秒）');
 
 	const r2 = await fetch(`${BASE}/api/session`, { headers: { cookie: c1 } });
 	assert(r2.status === 200 && !r2.headers.get('set-cookie') && JSON.stringify(await r2.json()).includes('"created":false'), '已有身份不重复签发');

@@ -14,7 +14,7 @@
  */
 
 import { errorResponse, jsonResponse } from './http.js';
-import { cookieHeader, newVisitorId, resolveVisitorId, signToken } from './identity.js';
+import { cookieHeader, newVisitorId, resolveVisitorSession, shouldRenew, signToken, type VerifiedToken } from './identity.js';
 import { validateSlug } from './slug.js';
 import { rateLimit, envInt } from './rate-limit.js';
 import { checkPostOrigin } from './security.js';
@@ -46,6 +46,19 @@ function rateLimited(retryAfterSeconds: number): Response {
 	});
 }
 
+/**
+ * 滑动续期：有效身份剩余寿命 ≤ 总寿命 1/3 时，同一 visitor_id 重签（只延寿、
+ * 不换身份，不违反"不重复签发"），由调用方把返回的 headers 并入响应。
+ * 无身份/密钥缺失/寿命充裕时返回空对象。
+ */
+async function renewalHeaders(
+	session: VerifiedToken | null,
+	secret: string | undefined
+): Promise<Record<string, string>> {
+	if (!session || !secret || !shouldRenew(session.expiresAt)) return {};
+	return { 'set-cookie': cookieHeader(await signToken(session.visitorId, secret)) };
+}
+
 // ── GET /api/session ─────────────────────────────────────────
 /**
  * 按需签发匿名身份：有有效 Cookie 时不重复签发（浏览行为零签发由前端保证——
@@ -55,9 +68,12 @@ export async function handleSession(ctx: FunctionContext): Promise<Response> {
 	const secret = ctx.env.LIKE_SECRET;
 	if (!secret) return errorResponse('MISCONFIGURED', 'LIKE_SECRET 未配置', 500);
 
-	const existing = await resolveVisitorId(ctx.request, secret);
+	const existing = await resolveVisitorSession(ctx.request, secret);
 	if (existing) {
-		return jsonResponse({ success: true, data: { created: false } });
+		return jsonResponse(
+			{ success: true, data: { created: false } },
+			{ headers: await renewalHeaders(existing, secret) }
+		);
 	}
 
 	// 限流只约束"签发"动作，不影响已持有效身份的复验
@@ -79,10 +95,13 @@ export async function handleGetLikes(ctx: FunctionContext): Promise<Response> {
 	if (!slug) return errorResponse('INVALID_SLUG', '非法文章标识', 400);
 
 	const store = createStore(ctx.env);
-	const visitorId = await resolveVisitorId(ctx.request, ctx.env.LIKE_SECRET);
-	const liked = visitorId ? (await store.getLike(slug, visitorId)) !== null : false;
+	const session = await resolveVisitorSession(ctx.request, ctx.env.LIKE_SECRET);
+	const liked = session ? (await store.getLike(slug, session.visitorId)) !== null : false;
 	const count = await store.countLikes(slug);
-	return jsonResponse({ success: true, data: { count, liked } });
+	return jsonResponse(
+		{ success: true, data: { count, liked } },
+		{ headers: await renewalHeaders(session, ctx.env.LIKE_SECRET) }
+	);
 }
 
 // ── POST /api/likes/:slug ────────────────────────────────────
@@ -105,28 +124,31 @@ export async function handleToggleLike(ctx: FunctionContext): Promise<Response> 
 	const secret = ctx.env.LIKE_SECRET;
 	if (!secret) return errorResponse('MISCONFIGURED', 'LIKE_SECRET 未配置', 500);
 
-	const visitorId = await resolveVisitorId(ctx.request, secret);
-	if (!visitorId) {
+	const session = await resolveVisitorSession(ctx.request, secret);
+	if (!session) {
 		return errorResponse('NO_IDENTITY', '缺少有效匿名身份，请先调用 /api/session', 401);
 	}
 
-	const vRl = rateLimit(`toggle:${visitorId}`, togglePerVisitorRpm(ctx.env), RATE_WINDOW_MS);
+	const vRl = rateLimit(`toggle:${session.visitorId}`, togglePerVisitorRpm(ctx.env), RATE_WINDOW_MS);
 	if (!vRl.ok) return rateLimited(vRl.retryAfterSeconds);
 
 	const store = createStore(ctx.env);
-	const existing = await store.getLike(slug, visitorId);
+	const existing = await store.getLike(slug, session.visitorId);
 	if (existing) {
-		await store.deleteLike(slug, visitorId); // 取消点赞（幂等删除）
+		await store.deleteLike(slug, session.visitorId); // 取消点赞（幂等删除）
 	} else {
 		await store.putLike({
 			article_slug: slug,
-			visitor_id: visitorId,
+			visitor_id: session.visitorId,
 			created_at: Math.floor(Date.now() / 1000),
 		}); // 点赞（幂等覆盖写）
 	}
 
 	// 写后核验：返回服务端最终状态而非本请求的意图状态（并发下两者可能不同）
-	const after = await store.getLike(slug, visitorId);
+	const after = await store.getLike(slug, session.visitorId);
 	const count = await store.countLikes(slug);
-	return jsonResponse({ success: true, data: { liked: after !== null, count } });
+	return jsonResponse(
+		{ success: true, data: { liked: after !== null, count } },
+		{ headers: await renewalHeaders(session, secret) }
+	);
 }

@@ -5,7 +5,14 @@
  *       存储适配器与业务处理器由 scripts/test-likes-api.mjs 集成测试覆盖。
  */
 
-import { signToken, verifyToken, newVisitorId, readCookieToken } from '../cloud-functions/api/lib/identity.ts';
+import {
+	signToken,
+	verifyToken,
+	newVisitorId,
+	readCookieToken,
+	shouldRenew,
+	TTL_SECONDS,
+} from '../cloud-functions/api/lib/identity.ts';
 import { validateSlug } from '../cloud-functions/api/lib/slug.ts';
 import { jsonResponse, errorResponse } from '../cloud-functions/api/lib/http.ts';
 import { rateLimit, envInt } from '../cloud-functions/api/lib/rate-limit.ts';
@@ -35,7 +42,9 @@ function assertEqual(actual, expected, label) {
 	assertEqual(newVisitorId() === vid, false, 'visitor_id 每次生成不同');
 
 	const token = await signToken(vid, secret, 1_000_000);
-	assertEqual(await verifyToken(token, secret, 1_000_000), vid, '签发→校验回环通过');
+	const verified = await verifyToken(token, secret, 1_000_000);
+	assert(verified !== null && verified.visitorId === vid, '签发→校验回环通过');
+	assert(verified !== null && verified.expiresAt === 1_000_000 + TTL_SECONDS, 'expiresAt = 签发时间 + TTL（400 天）');
 
 	const tampered = token.slice(0, -1) + (token.endsWith('A') ? 'B' : 'A');
 	assertEqual(await verifyToken(tampered, secret, 1_000_000), null, '篡改签名的令牌被拒绝');
@@ -43,10 +52,11 @@ function assertEqual(actual, expected, label) {
 	const otherSecret = 'another-secret';
 	assertEqual(await verifyToken(token, otherSecret, 1_000_000), null, '错误密钥签发的令牌被拒绝');
 
-	// exp = 签发时间 + TTL(180d)
+	// exp = 签发时间 + TTL(400 天)
 	const expiredToken = await signToken(vid, secret, 1);
-	assertEqual(await verifyToken(expiredToken, secret, 180 * 24 * 3600 + 2), null, '过期令牌被拒绝');
-	assertEqual(await verifyToken(expiredToken, secret, 180 * 24 * 3600), vid, '未到过期时间的令牌有效');
+	assertEqual(await verifyToken(expiredToken, secret, TTL_SECONDS + 2), null, '过期令牌被拒绝');
+	const stillValid = await verifyToken(expiredToken, secret, TTL_SECONDS);
+	assert(stillValid !== null && stillValid.visitorId === vid, '未到过期时间的令牌有效');
 
 	assertEqual(await verifyToken('v9.x.y.z', secret), null, '错误版本被拒绝');
 	assertEqual(await verifyToken('garbage', secret), null, '畸形令牌被拒绝');
@@ -87,6 +97,16 @@ function assertEqual(actual, expected, label) {
 	assertEqual(err.headers.get('retry-after'), '30', 'errorResponse 附加头');
 	const body = await err.json();
 	assert(body.success === false && body.error.code === 'BAD' && body.error.message === 'msg', '错误结构完整');
+}
+
+// ── 滑动续期 ──────────────────────────────────────────────
+{
+	const issuedAt = 1_000_000;
+	const exp = issuedAt + TTL_SECONDS;
+	assertEqual(shouldRenew(exp, issuedAt), false, '刚签发无需续期');
+	assertEqual(shouldRenew(exp, issuedAt + Math.floor(TTL_SECONDS / 3)), false, '剩余恰为 2/3 无需续期');
+	assertEqual(shouldRenew(exp, issuedAt + Math.floor((TTL_SECONDS * 2) / 3)), true, '剩余 1/3 触发续期');
+	assertEqual(shouldRenew(exp, exp), true, '到期瞬间必触发');
 }
 
 // ── rate-limit ────────────────────────────────────────────
