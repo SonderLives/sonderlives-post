@@ -12,7 +12,7 @@
  *
  * 启用条件（KV 审批通过后）：
  * 1. 控制台开通 KV、创建命名空间 blog-likes（及 blog-likes-dev）、绑定变量名 likes_kv / likes_kv_dev；
- * 2. 将本目录（_lib）与路由文件复制进 edge-functions/api/；
+ * 2. 将本目录（lib）与路由文件复制进 edge-functions/api/；
  * 3. 路由文件以 new KvLikeStore(likes_kv) 注入；
  * 4. 设置 LIKE_STORE=kv。
  *

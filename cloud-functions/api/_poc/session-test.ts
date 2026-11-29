@@ -8,9 +8,9 @@
  * 注：正式接口不回显 visitor_id，此处回显仅为可测试性。
  */
 
-import { jsonResponse, errorResponse } from '../_lib/http.js';
-import { newVisitorId, signToken, verifyToken, resolveVisitorId, cookieHeader } from '../_lib/identity.js';
-import type { FunctionContext } from '../_lib/types.js';
+import { jsonResponse, errorResponse } from '../lib/http.js';
+import { newVisitorId, signToken, verifyToken, resolveVisitorId, cookieHeader } from '../lib/identity.js';
+import type { FunctionContext } from '../lib/types.js';
 
 export async function onRequest(context: FunctionContext): Promise<Response> {
 	const { request, env } = context;

@@ -4,10 +4,10 @@
  * 逐项验证 Blob 关键行为：读写回环、list 计数、条件写语义、Key 字符集、删除幂等。
  */
 
-import { jsonResponse } from '../_lib/http.js';
-import { BlobLikeStore } from '../_lib/like-store-blob.js';
-import type { FunctionContext, LikeRecord } from '../_lib/types.js';
-import { getStoreInFunction } from '../_lib/like-store-blob.js';
+import { jsonResponse } from '../lib/http.js';
+import { BlobLikeStore } from '../lib/like-store-blob.js';
+import type { FunctionContext, LikeRecord } from '../lib/types.js';
+import { getStoreInFunction } from '../lib/like-store-blob.js';
 
 export async function onRequestGet(context: FunctionContext): Promise<Response> {
 	const { env } = context;

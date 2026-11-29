@@ -5,11 +5,11 @@
  * 返回多一个 expected 字段用于并发诊断，正式接口将去掉。
  */
 
-import { jsonResponse, errorResponse } from '../../_lib/http.js';
-import { validateSlug } from '../../_lib/slug.js';
-import { resolveVisitorId } from '../../_lib/identity.js';
-import { createStore } from '../../_lib/like-store.js';
-import type { FunctionContext } from '../../_lib/types.js';
+import { jsonResponse, errorResponse } from '../../lib/http.js';
+import { validateSlug } from '../../lib/slug.js';
+import { resolveVisitorId } from '../../lib/identity.js';
+import { createStore } from '../../lib/like-store.js';
+import type { FunctionContext } from '../../lib/types.js';
 
 export async function onRequestPost(context: FunctionContext): Promise<Response> {
 	const { request, params, env } = context;
