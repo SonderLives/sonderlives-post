@@ -1,5 +1,5 @@
 ---
-// 归档页：按年份分组的文章索引（DESIGN.md §6.3）
+// 文章页（归档）：按年份分组的文章索引
 import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PostList from '../components/PostList.astro';
@@ -19,8 +19,8 @@ for (const post of posts) {
 const years = [...byYear.keys()].sort((a, b) => b - a);
 ---
 
-<BaseLayout title={`归档 - ${SITE_TITLE}`}>
-	<h1 class="page-title">归档</h1>
+<BaseLayout title={`文章 - ${SITE_TITLE}`}>
+	<h1 class="page-title">文章</h1>
 	{
 		posts.length === 0 && <p>还没有文章。</p>
 	}
